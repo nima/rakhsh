@@ -100,6 +100,11 @@ RAKHSH_CONFIG := $(shell NVIM_LOG_FILE=/dev/null $(nvim) --headless --clean +'lu
 RAKHSH_DATA   := $(shell NVIM_LOG_FILE=/dev/null $(nvim) --headless --clean +'lua io.stdout:write(vim.fn.stdpath("data"))'   +qa)
 RAKHSH_STATE  := $(shell NVIM_LOG_FILE=/dev/null $(nvim) --headless --clean +'lua io.stdout:write(vim.fn.stdpath("state"))'  +qa)
 RAKHSH_CACHE  := $(shell NVIM_LOG_FILE=/dev/null $(nvim) --headless --clean +'lua io.stdout:write(vim.fn.stdpath("cache"))'  +qa)
+#- If nvim is missing these are empty, and make drops the config-install
+#- rule while still reporting "Install complete".
+ifeq (,$(and $(RAKHSH_CONFIG),$(RAKHSH_DATA),$(RAKHSH_STATE),$(RAKHSH_CACHE)))
+$(error Could not get Rakhsh paths from nvim. Try: brew install neovim)
+endif
 RAKHSH_SOCKET := $(RAKHSH_STATE)/server.pipe
 RAKHSH_LAZY   := $(RAKHSH_DATA)/lazy
 RAKHSH_SPLASH := $(RAKHSH_DATA)/splash.txt
