@@ -277,7 +277,13 @@ function :wait.block() {
   return 10
 }
 
-if [[ $# -eq 1 ]] && [[ "$1" == '--mirror' ]]; then
+if [[ $# -eq 1 ]] && [[ "$1" == '--profile' ]]; then
+  #+ Mode: iTerm/Profile
+  #+ Switch the current iTerm2 session to the Rakhsh profile in place.
+  #- Needs no Neovim server, so this runs before any :boot.
+  [[ -t 1 ]] || exit 1
+  printf '\e]1337;SetProfile=Rakhsh\a'
+elif [[ $# -eq 1 ]] && [[ "$1" == '--mirror' ]]; then
   #+ Mode: CLI/Mirror
   :boot
   :mirror.exec
