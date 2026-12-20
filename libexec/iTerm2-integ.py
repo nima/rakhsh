@@ -7,7 +7,10 @@ import os
 # Fixed GUID so we can safely find/update the same profile every time.
 PROFILE_GUID = "8B6A6C58-7E18-4A32-B4C1-5F8A3A9E7F01"
 PROFILE_NAME = "Rakhsh"
-NERD_FONT = "0xProtoNF-Regular 20"
+#! Must be the font's exact PostScript name; iTerm2 3.7 falls back to
+#! Menlo for unknown names. Check with:
+#& mdls -name com_apple_ats_name_postscript ~/Library/Fonts/0xProtoNerdFont-Regular.ttf
+NERD_FONT = "0xProtoNF 20"
 
 # -=<
 def regex() -> str:
@@ -37,6 +40,10 @@ def main():
     profile = { # type: ignore
         "Guid": PROFILE_GUID,
         "Name": PROFILE_NAME,
+        #+ iTerm2 3.7 overwrote this file with its own copy, dropping
+        #+ everything below (font, keys, rules), so mark it read-only.
+        #! Keep False, or `make iTerm2` breaks after the next rewrite.
+        "Rewritable": False,
         "Normal Font": NERD_FONT,
         "Non Ascii Font": NERD_FONT,
         "Use Non-ASCII Font": True,
