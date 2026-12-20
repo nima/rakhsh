@@ -106,10 +106,9 @@ RAKHSH_SPLASH := $(RAKHSH_DATA)/splash.txt
 RAKHSH_ZSHRC  := $(HOME)/.zshrc.d/rakhsh.zsh
 
 LUA_VERSION := 5.4
-lua_dir     := $(shell brew --prefix lua@$(LUA_VERSION) 2>/dev/null)
 
 brew     := $(shell command -v brew || exit 2)
-luarocks := $(shell command -v luarocks || exit 1) --lua-dir $(lua_dir)
+luarocks := $(LUAROCKS_BIN)
 npm      := $(shell command -v npm || exit 1)
 #+ macOS ships an ancient rsync (2.6.9, no --info/--prune-empty-dirs) at
 #+ /usr/bin/rsync, earlier in PATH than HomeBrew's, so it silently shadows
@@ -129,8 +128,8 @@ BREW_OUTDATED  := $(call cache,BREW_OUTDATED)
 ${BREW_INSTALLED}:; @$(brew) list -q > $@
 ${BREW_OUTDATED}:; @$(brew) outdated -q > $@
 define brew-install
-	@if grep -Fqw $1 $(BREW_INSTALLED) 2>/dev/null; then\
-	  if grep -Fqw $1 $(BREW_OUTDATED) 2>/dev/null; then\
+	@if grep -Fqx $1 $(BREW_INSTALLED) 2>/dev/null; then\
+	  if grep -Fqx $1 $(BREW_OUTDATED) 2>/dev/null; then\
 	    printf "$(brew_t) Upgrading %s...\n" "$1";\
 	    $(brew) upgrade $1;\
 	    touch $(BREW_DIRTY);\
@@ -151,8 +150,8 @@ ${BREWCASK_INSTALLED}:; @$(brew) list --casks > $@
 ${BREWCASK_OUTDATED}:; @$(brew) outdated --cask > $@
 define brew-cask-install
 	@$(brew) tap $1 >/dev/null 2>&1 || true;\
-	if grep -Fqw $2 $(BREWCASK_INSTALLED) 2>/dev/null; then\
-	  if grep -Fqw $2 $(BREWCASK_OUTDATED) 2>/dev/null; then\
+	if grep -Fqx $2 $(BREWCASK_INSTALLED) 2>/dev/null; then\
+	  if grep -Fqx $2 $(BREWCASK_OUTDATED) 2>/dev/null; then\
 	    printf "$(brew_t) Upgrading cask %s...\n" "$2";\
 	    $(brew) upgrade --cask $2;\
 	    touch $(BREWCASK_DIRTY);\
@@ -169,27 +168,30 @@ endef
 LUAROCKS_DIRTY     := $(call cache,LUAROCKS_DIRTY)
 LUAROCKS_INSTALLED := $(call cache,LUAROCKS_INSTALLED)
 LUAROCKS_OUTDATED  := $(call cache,LUAROCKS_OUTDATED)
+LUAROCKS_FLAGS     := --lua-dir=$(LUA_TEAL_PREFIX) --tree=$(LUA_ROCKS_TREE)
 $(LUA_TEAL_BIN):
 	@$(call brew-install,$(LUA_TEAL_FORMULA))
 $(LUAROCKS_BIN):
 	@$(call brew-install,luarocks)
 ${LUAROCKS_INSTALLED}: $(LUA_TEAL_BIN) $(LUAROCKS_BIN) Makefile
-${LUAROCKS_INSTALLED}:; @printf "%s %s %s %s\n" $(shell $(luarocks) list --porcelain --lua-dir=$(LUA_TEAL_PREFIX) --tree=$(LUA_ROCKS_TREE)) > $@
+${LUAROCKS_INSTALLED}:; @$(luarocks) list --porcelain $(LUAROCKS_FLAGS) > $@
 ${LUAROCKS_OUTDATED}: $(LUA_TEAL_BIN) $(LUAROCKS_BIN) Makefile
-${LUAROCKS_OUTDATED}:; @printf "%s %s %s %s\n" $(shell $(luarocks) list --outdated --porcelain --lua-dir=$(LUA_TEAL_PREFIX) --tree=$(LUA_ROCKS_TREE)) > $@
+${LUAROCKS_OUTDATED}:; @$(luarocks) list --outdated --porcelain $(LUAROCKS_FLAGS) > $@
+#+ LuaRocks has no `upgrade` command: `install` fetches the latest version
+#+ and replaces the old one.
+#! Always pass LUAROCKS_FLAGS, or rocks can end up in ~/.luarocks.
 define luarocks-install
-	@if grep -Fqw $1 $(LUAROCKS_INSTALLED) 2>/dev/null; then\
-	  if grep -Fqw $1 $(LUAROCKS_OUTDATED) 2>/dev/null; then\
+	@if grep -q "^$1[[:space:]]" $(LUAROCKS_INSTALLED) 2>/dev/null; then\
+	  if grep -q "^$1[[:space:]]" $(LUAROCKS_OUTDATED) 2>/dev/null; then\
 	    printf "$(luarocks_t) Upgrading %s...\n" "$1";\
-	    $(luarocks) upgrade $1 --lua-dir=$(LUA_TEAL_PREFIX) --tree=$(LUA_ROCKS_TREE);\
-	    $(luarocks) install $1;\
+	    $(luarocks) install $1 $(LUAROCKS_FLAGS);\
 	    touch $(LUAROCKS_DIRTY);\
 	  else\
 	    printf "$(luarocks_t) %s...$(call good,GOOD)\n" "$1";\
 	  fi;\
 	else\
 	  printf "$(luarocks_t) Installing %s...\n" "$1";\
-	  $(luarocks) install $1 --lua-dir=$(LUA_TEAL_PREFIX) --tree=$(LUA_ROCKS_TREE);\
+	  $(luarocks) install $1 $(LUAROCKS_FLAGS);\
 	  touch $(LUAROCKS_DIRTY);\
 	fi
 endef
