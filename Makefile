@@ -27,11 +27,11 @@ luarocks_t = $(shell echo   "[$(CYAN)LuaRocks$(ENDC)]")
 brew_t     = $(shell echo "[$(YELLOW)HomeBrew$(ENDC)]")
 npm_t      = $(shell echo  "[$(GREEN)NdPkgMgr$(ENDC)]")
 
-#= brew prompts "Do you want to proceed with the installation? [y/n]"
-#= before installing/upgrading anything with its own dependencies. Fine
-#= interactively, but it hangs a `make` run non-interactively (e.g. CI,
-#= or this script piped/backgrounded). Ask mode has no non-interactive
-#= fallback, so disable it outright rather than papering over the hang.
+#+ brew prompts "Do you want to proceed with the installation? [y/n]"
+#+ before installing/upgrading anything with its own dependencies. Fine
+#+ interactively, but it hangs a `make` run non-interactively (e.g. CI,
+#+ or this script piped/backgrounded). Ask mode has no non-interactive
+#+ fallback, so disable it outright rather than papering over the hang.
 export HOMEBREW_NO_ASK := 1
 export NVIM_APPNAME=rakhsh
 nvim := NVIM_APPNAME=rakhsh $(shell command -v nvim)
@@ -41,28 +41,29 @@ cache = $(shell mkdir -p /tmp/$(NVIM_APPNAME); echo "/tmp/rakhsh.$(1)")
 ITERM2_PLIST    := $(HOME)/Library/Preferences/com.googlecode.iterm2.plist
 ITERM2_DYN_PROF := $(HOME)/Library/Application Support/iTerm2/DynamicProfiles/rakhsh.json
 
-#= Teal (tl/cyan) pulls in compat53, which lags behind HomeBrew's default
-#= `lua` formula by a major version or two (no rocks for the new version
-#= yet). Pin the toolchain to a keg-only lua@X.Y formula that's actually
-#= supported; bump LUA_TEAL_VERSION once compat53 catches up or HomeBrew
-#= drops this formula. Check: https://luarocks.org/modules/hishamhm/compat53
+#+ Teal (tl/cyan) pulls in compat53, which lags behind HomeBrew's default
+#+ `lua` formula by a major version or two (no rocks for the new version
+#+ yet). Pin the toolchain to a keg-only lua@X.Y formula that's actually
+#+ supported; bump LUA_TEAL_VERSION once compat53 catches up or HomeBrew
+#+ drops this formula.
+#@ https://luarocks.org/modules/hishamhm/compat53
 HOMEBREW_PREFIX  := /opt/homebrew
 LUA_TEAL_VERSION := 5.4
 LUA_TEAL_FORMULA := lua@$(LUA_TEAL_VERSION)
 LUA_TEAL_PREFIX  := $(HOMEBREW_PREFIX)/opt/$(LUA_TEAL_FORMULA)
 LUA_TEAL_BIN     := $(LUA_TEAL_PREFIX)/bin/lua$(LUA_TEAL_VERSION)
-#= luarocks itself is installed by this Makefile (see $(LUAROCKS_BIN)
-#= below), so `command -v luarocks` can't be resolved once at parse
-#= time the way $(brew) is: on a fresh machine that runs before luarocks
-#= exists and freezes `luarocks` to an empty string for the whole
-#= invocation, silently corrupting every recipe that uses it. Hardcode
-#= the path it's always installed to instead, same as jq/rsync below.
+#+ luarocks itself is installed by this Makefile (see $(LUAROCKS_BIN)
+#+ below), so `command -v luarocks` can't be resolved once at parse
+#+ time the way $(brew) is: on a fresh machine that runs before luarocks
+#+ exists and freezes `luarocks` to an empty string for the whole
+#+ invocation, silently corrupting every recipe that uses it. Hardcode
+#+ the path it's always installed to instead, same as jq/rsync below.
 LUAROCKS_BIN     := $(HOMEBREW_PREFIX)/bin/luarocks
-#= Without an explicit --tree, luarocks deploys rocks under whatever
-#= --lua-dir prefix it's given (i.e. under lua@5.4's own keg) instead of
-#= the shared system tree everything else lives in, so tl/cyan would
-#= never land on PATH. Force it to the same tree HomeBrew's own luarocks
-#= build defaults to for the linked `lua`.
+#+ Without an explicit --tree, luarocks deploys rocks under whatever
+#+ --lua-dir prefix it's given (i.e. under lua@5.4's own keg) instead of
+#+ the shared system tree everything else lives in, so tl/cyan would
+#+ never land on PATH. Force it to the same tree HomeBrew's own luarocks
+#+ build defaults to for the linked `lua`.
 LUA_ROCKS_TREE   := $(HOMEBREW_PREFIX)
 
 RAKHSH_CONFIG := $(shell NVIM_LOG_FILE=/dev/null $(nvim) --headless --clean +'lua io.stdout:write(vim.fn.stdpath("config"))' +qa)
@@ -80,15 +81,15 @@ lua_dir     := $(shell brew --prefix lua@$(LUA_VERSION) 2>/dev/null)
 brew     := $(shell command -v brew || exit 2)
 luarocks := $(shell command -v luarocks || exit 1) --lua-dir $(lua_dir)
 npm      := $(shell command -v npm || exit 1)
-#= macOS ships an ancient rsync (2.6.9, no --info/--prune-empty-dirs) at
-#= /usr/bin/rsync, earlier in PATH than HomeBrew's, so it silently shadows
-#= the modern one `brew install rsync` puts at $(HOMEBREW_PREFIX)/bin/rsync.
-#= No fallback to system rsync here: it doesn't support the flags this
-#= Makefile relies on, so falling back to it would just fail later anyway,
-#= less legibly.
+#+ macOS ships an ancient rsync (2.6.9, no --info/--prune-empty-dirs) at
+#+ /usr/bin/rsync, earlier in PATH than HomeBrew's, so it silently shadows
+#+ the modern one `brew install rsync` puts at $(HOMEBREW_PREFIX)/bin/rsync.
+#- No fallback to system rsync here: it doesn't support the flags this
+#- Makefile relies on, so falling back to it would just fail later anyway,
+#- less legibly.
 rsync    := $(HOMEBREW_PREFIX)/bin/rsync
-#= Recent macOS also bundles its own (older) jq at /usr/bin/jq, shadowing
-#= HomeBrew's, same as rsync above.
+#+ Recent macOS also bundles its own (older) jq at /usr/bin/jq, shadowing
+#+ HomeBrew's, same as rsync above.
 jq       := $(HOMEBREW_PREFIX)/bin/jq
 tlchk    := $(shell command -v libexec/tlchk)
 
@@ -225,11 +226,11 @@ dependencies: caches installed outdated
 	@#= C++
 	@$(call brew-install,llvm)
 	@#= Lua & Teal
-	@#= luarocks and its pinned lua@X.Y toolchain are installed by the
-	@#= LUAROCKS_BIN/LUA_TEAL_BIN file rules above (prerequisites of
-	@#= LUAROCKS_INSTALLED/OUTDATED), not here -- doing it again here too
-	@#= raced the package-list cache and made brew report a bogus "install"
-	@#= on every run of an already-installed formula.
+	@#+ luarocks and its pinned lua@X.Y toolchain are installed by the
+	@#+ LUAROCKS_BIN/LUA_TEAL_BIN file rules above (prerequisites of
+	@#+ LUAROCKS_INSTALLED/OUTDATED), not here -- doing it again here too
+	@#+ raced the package-list cache and made brew report a bogus "install"
+	@#+ on every run of an already-installed formula.
 	@$(call brew-install,lua@$(LUA_VERSION))
 	@$(call brew-install,luarocks)
 	@$(call luarocks-install,tl)
@@ -327,11 +328,11 @@ $(RAKHSH_CONFIG): stage
 	@ln -sf $(PWD)/bin/rx ~/bin/rx
 .PHONY: $(RAKHSH_CONFIG)
 
-#= splash writes into $(RAKHSH_DATA), which nvim/lazy.nvim only create
-#= on first launch -- $(RAKHSH_LAZY) is what triggers that launch (via
-#= bin/rx). Without it here, `make` on a never-installed machine (sync
-#= is .DEFAULT_GOAL, so that's what bare `make` runs) fails with a raw
-#= "No such file or directory" from splash instead of bootstrapping.
+#+ splash writes into $(RAKHSH_DATA), which nvim/lazy.nvim only create
+#+ on first launch -- $(RAKHSH_LAZY) is what triggers that launch (via
+#+ bin/rx). Without it here, `make` on a never-installed machine (sync
+#+ is .DEFAULT_GOAL, so that's what bare `make` runs) fails with a raw
+#+ "No such file or directory" from splash instead of bootstrapping.
 sync: $(RAKHSH_CONFIG) $(RAKHSH_LAZY) link splash
 	@echo -e "[$(call green,$@)]"
 .PHONY: sync
