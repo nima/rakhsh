@@ -348,7 +348,7 @@ $(RAKHSH_LAZY):
 	@bin/rx
 	@echo -e "[$(call green,$@)] Don't forget to set your iTerm2 profile to 'Rakhsh'"
 
-install: $(RAKHSH_CONFIG) build iTerm2 $(RAKHSH_LAZY) link splash
+install: $(RAKHSH_CONFIG) iTerm2 $(RAKHSH_LAZY) link splash
 	@echo -e "[$(call green,$@)] Don't forget to set your iTerm2 profile to \`Rakhsh\`"
 	@echo -e "[$(call green,$@)] Install complete"
 .PHONY: install
