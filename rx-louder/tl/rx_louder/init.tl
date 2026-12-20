@@ -30,8 +30,9 @@ vim.api.nvim_create_augroup(GROUP_NAME, { clear = true })
 --------------------------------------------------------------------------------
 --= Private Interface -=[
 
+--! Keep in sync with the marker table in doc/comments.md
 local tagdefs: { {string, string} } = {
-  { "=", "CommentTagTitle" },       --= Reasoning / rationale
+  { "=", "CommentTagTitle" },       --= Title / heading (never prose)
   { "-", "CommentTagNotice" },      --- Notice/Warning or sub-heading
   { "?", "CommentTagProbing" },     --? Question / explanatory note
   { "+", "CommentTagFYI" },         --+ For Your Information
@@ -43,7 +44,7 @@ local tagdefs: { {string, string} } = {
   { "$", "CommentTagCost" },        --$ Cost / perf / memory
   { "O", "CommentTagONotation" },   --O Big-O / complexity
   { "~", "CommentTagDeprecation" }, --~ Deprecated / to be removed
-  { "/", "CommentTagDoc" },         --/ Deprecated / to be removed
+  { "/", "CommentTagDoc" },         --/ Documentation
   { "|", "CommentTagRestriction" }, --| Restrictions, ranges, validations
 }
 
