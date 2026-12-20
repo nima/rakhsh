@@ -1,5 +1,27 @@
 .DEFAULT_GOAL := sync
 
+HOMEBREW_PREFIX := /opt/homebrew
+
+#= Bootstrap
+#+ macOS ships GNU Make 3.81, which silently ignores .SHELLFLAGS, so
+#+ recipes can't be made to stop on errors. `oneshell` arrived in the same
+#+ release (3.82), so use it to detect support. If it's missing, install
+#+ HomeBrew's make and hand it the original goals.
+#! Everything up to the matching `else` must keep working under 3.81.
+ifeq (,$(filter oneshell,$(.FEATURES)))
+
+GMAKE := $(HOMEBREW_PREFIX)/bin/gmake
+
+.DEFAULT_GOAL := bootstrap
+.PHONY: bootstrap $(MAKECMDGOALS)
+bootstrap: $(GMAKE)
+	+@$(GMAKE) $(MAKECMDGOALS)
+$(GMAKE):
+	@HOMEBREW_NO_ASK=1 $(HOMEBREW_PREFIX)/bin/brew install make
+$(filter-out bootstrap,$(MAKECMDGOALS)): bootstrap ; @:
+
+else
+
 BLACK   := \033[1;30m
 RED     := \033[1;31m
 GREEN   := \033[1;32m
@@ -9,7 +31,16 @@ MAGENTA := \033[1;35m
 CYAN    := \033[1;36m
 ENDC    := \033[0m
 
-SHELL    := $(shell command -v bash)
+SHELL       := $(shell command -v bash)
+#= Fail Fast
+#+ Abort a recipe line on the first failing command, including inside
+#+ `;` chains and pipelines, and never keep a half-written target
+#+ (the package-list caches below would otherwise be trusted next run).
+#- Not covered: failures inside $(shell ...), or in the word list of a
+#- `for` loop.
+#+ Run those commands in the recipe and assign them first.
+.SHELLFLAGS := -e -o pipefail -c
+.DELETE_ON_ERROR:
 
 black   = $(shell echo "$(BLACK)$(1)$(ENDC)")
 red     = $(shell echo "$(RED)$(1)$(ENDC)")
@@ -47,7 +78,6 @@ ITERM2_DYN_PROF := $(HOME)/Library/Application Support/iTerm2/DynamicProfiles/ra
 #+ supported; bump LUA_TEAL_VERSION once compat53 catches up or HomeBrew
 #+ drops this formula.
 #@ https://luarocks.org/modules/hishamhm/compat53
-HOMEBREW_PREFIX  := /opt/homebrew
 LUA_TEAL_VERSION := 5.4
 LUA_TEAL_FORMULA := lua@$(LUA_TEAL_VERSION)
 LUA_TEAL_PREFIX  := $(HOMEBREW_PREFIX)/opt/$(LUA_TEAL_FORMULA)
@@ -250,7 +280,8 @@ dependencies: caches installed outdated
 
 pre-validate: src/tl dependencies
 	@mkdir -p $(RAKHSH_CACHE)
-	@for f in $$(rg src -g '*.tl' --files); do\
+	@files=$$(rg src -g '*.tl' --files);\
+	for f in $$files; do\
 		printf "[$(call magenta,$@)] %s..." "$$f";\
 		$(tlchk) -I$< "$$f" 2>$(RAKHSH_CACHE)/crash.log && echo -e "$(call green,PASS)" || {\
 			echo -e "$(call red,FAIL)";\
@@ -432,3 +463,5 @@ status:
 		echo;\
 	}
 .PHONY: status
+
+endif
